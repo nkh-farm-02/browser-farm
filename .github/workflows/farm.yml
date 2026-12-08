@@ -1,0 +1,35 @@
+name: farm
+run-name: farm ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'run tag', required: true }
+      ps: { description: 'encrypted job payloads, JSON list of {i,c}', required: true }
+permissions: {}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        item: ${{ fromJSON(inputs.ps) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: run
+        env:
+          PAYLOAD: ${{ matrix.item.c }}
+          IDX: ${{ matrix.item.i }}
+          TAG: ${{ inputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          HUB_URL: ${{ secrets.HUB_URL }}
+          FARM_TOKEN: ${{ secrets.FARM_TOKEN }}
+          FARM_KEY: ${{ secrets.FARM_KEY }}
+        run: |
+          npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null 2>&1
+          BR=$(node -e 'const c=require("crypto");const k=Buffer.from(process.env.FARM_KEY,"base64");const b=Buffer.from(process.env.PAYLOAD,"base64");const d=c.createDecipheriv("aes-256-gcm",k,b.subarray(0,12));d.setAuthTag(b.subarray(12,28));console.log(JSON.parse(Buffer.concat([d.update(b.subarray(28)),d.final()]).toString()).browser)')
+          if [ "$BR" != "chrome" ]; then npx playwright-core install --with-deps $BR >/dev/null 2>&1; fi
+          node farm.js
