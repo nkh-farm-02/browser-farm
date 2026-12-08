@@ -4,8 +4,6 @@ on:
   workflow_dispatch:
     inputs:
       tag: { description: 'tag', required: true }
-      text: { description: 'text', required: true }
-      voice: { description: 'voice', required: false, default: 'af_heart' }
 permissions: {}
 jobs:
   go:
@@ -16,23 +14,28 @@ jobs:
         with: { python-version: '3.11' }
       - name: tts
         env:
-          TEXT: ${{ inputs.text }}
-          VOICE: ${{ inputs.voice }}
+          TAG: ${{ inputs.tag }}
+          HUB_URL: ${{ secrets.HUB_URL }}
+          FARM_TOKEN: ${{ secrets.FARM_TOKEN }}
         run: |
           sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq espeak-ng ffmpeg >/dev/null 2>&1
-          S=$(date +%s)
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -q kokoro soundfile
-          echo "install $(( $(date +%s)-S ))s"
-          S=$(date +%s)
+          pip install -q kokoro soundfile numpy
           python - <<'PY'
-          import os, soundfile as sf, numpy as np
-          from kokoro import KPipeline
-          v=os.environ['VOICE']; p=KPipeline(lang_code=v[0])
-          a=[np.asarray(x[2]) for x in p(os.environ['TEXT'], voice=v)]
-          y=np.concatenate(a); sf.write('out.wav', y, 24000); print('samples', len(y), 'secs', len(y)/24000)
+          import os, json, base64, time, subprocess, urllib.request
+          import soundfile as sf, numpy as np
+          T0=time.time(); H={'x-farm-token':os.environ['FARM_TOKEN']}; U=os.environ['HUB_URL']; tag=os.environ['TAG']
+          def put(body, meta):
+              r=urllib.request.Request(f'{U}/farm/vresult/{tag}', data=body, method='PUT', headers={**H,'x-meta':base64.b64encode(json.dumps(meta).encode()).decode()}); print('upload', urllib.request.urlopen(r).status)
+          try:
+              spec=json.loads(urllib.request.urlopen(urllib.request.Request(f'{U}/farm/vid/{tag}', headers=H)).read())
+              text=spec['text'][:3000]; v=spec.get('voice','af_heart')
+              from kokoro import KPipeline
+              p=KPipeline(lang_code=v[0]); y=np.concatenate([np.asarray(x[2]) for x in p(text, voice=v)]); sf.write('out.wav', y, 24000)
+              subprocess.run(['ffmpeg','-y','-loglevel','error','-i','out.wav','-b:a','96k','out.mp3'], check=True)
+              vol=subprocess.run(['ffmpeg','-i','out.wav','-af','volumedetect','-f','null','-'],capture_output=True,text=True).stderr
+              mean=[l for l in vol.splitlines() if 'mean_volume' in l]
+              put(open('out.mp3','rb').read(), {'seconds':len(y)/24000,'total_s':time.time()-T0,'voice':v,'mean':mean[0].split(':')[-1].strip() if mean else ''})
+          except Exception as e:
+              print('ERR', e); put(b'', {'error':str(e)[:300]})
           PY
-          echo "gen $(( $(date +%s)-S ))s"
-          ffmpeg -i out.wav -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
-      - uses: actions/upload-artifact@v4
-        with: { name: kokoro, path: out.wav }
