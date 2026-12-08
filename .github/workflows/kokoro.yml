@@ -18,7 +18,7 @@ jobs:
           HUB_URL: ${{ secrets.HUB_URL }}
           FARM_TOKEN: ${{ secrets.FARM_TOKEN }}
         run: |
-          sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq espeak-ng ffmpeg >/dev/null 2>&1
+          for i in 1 2; do timeout 120 sudo apt-get update -qq >/dev/null 2>&1; timeout 180 sudo apt-get install -y -qq espeak-ng ffmpeg >/dev/null 2>&1 && break; echo apt retry $i; done
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
           pip install -q kokoro soundfile numpy
           python - <<'PY'

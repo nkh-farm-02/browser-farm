@@ -20,5 +20,5 @@ jobs:
           FARM_TOKEN: ${{ secrets.FARM_TOKEN }}
         run: |
           npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null 2>&1
-          sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-color-emoji fonts-noto-ui-core >/dev/null 2>&1; which ffmpeg ffprobe
+          for i in 1 2; do timeout 120 sudo apt-get update -qq >/dev/null 2>&1; timeout 180 sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-color-emoji fonts-noto-ui-core >/dev/null 2>&1 && break; echo apt retry $i; done; which ffmpeg ffprobe
           node video.js
