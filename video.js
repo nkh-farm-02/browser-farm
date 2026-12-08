@@ -50,7 +50,7 @@ window.draw=(si,t)=>{const S=window.S;window.sc.forEach((o,i)=>{o.d.style.opacit
   await b.close(); L('frames ' + n + ' rendered in ' + ((Date.now() - tr0) / 1000).toFixed(1) + 's');
   // audio track: each scene's narration placed at its start time
   const inputs = []; const fl = []; let ai = 0;
-  S.scenes.forEach((sc, i) => { if (sc._ad) { inputs.push('-i', `w/a${i}.mp3`); fl.push(`[${ai}:a]adelay=${Math.round(starts[i] * 1000 + 150)}|${Math.round(starts[i] * 1000 + 150)}[x${ai}]`); ai++; } });
+  S.scenes.forEach((sc, i) => { if (sc._ad) { inputs.push('-i', `w/a${i}.mp3`); fl.push(`[${ai + 1}:a]adelay=${Math.round(starts[i] * 1000 + 150)}|${Math.round(starts[i] * 1000 + 150)}[x${ai}]`); ai++; } });
   const args = ['-y', '-framerate', String(fps), '-i', 'w/f/%05d.jpg'];
   if (ai) { args.push(...inputs, '-filter_complex', fl.join(';') + ';' + [...Array(ai).keys()].map((k) => `[x${k}]`).join('') + `amix=inputs=${ai}:normalize=0:duration=longest[aud]`, '-map', '0:v', '-map', '[aud]', '-c:a', 'aac', '-b:a', '128k'); }
   args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', '-preset', 'veryfast', '-movflags', '+faststart', '-t', String(tot), 'out.mp4');
