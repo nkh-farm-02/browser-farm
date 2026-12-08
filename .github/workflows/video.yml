@@ -20,5 +20,5 @@ jobs:
           FARM_TOKEN: ${{ secrets.FARM_TOKEN }}
         run: |
           npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null 2>&1
-          sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji fonts-noto-ui-core >/dev/null 2>&1 || true
+          sudo apt-get update -qq >/dev/null 2>&1; sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-color-emoji fonts-noto-ui-core >/dev/null 2>&1; which ffmpeg ffprobe
           node video.js
