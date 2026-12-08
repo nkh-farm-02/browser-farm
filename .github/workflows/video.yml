@@ -1,0 +1,24 @@
+name: video
+run-name: video ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'video tag', required: true }
+permissions: {}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: render
+        env:
+          TAG: ${{ inputs.tag }}
+          HUB_URL: ${{ secrets.HUB_URL }}
+          FARM_TOKEN: ${{ secrets.FARM_TOKEN }}
+        run: |
+          npm i --no-audit --no-fund playwright-core@1.49.1 >/dev/null 2>&1
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji fonts-noto-ui-core >/dev/null 2>&1 || true
+          node video.js
