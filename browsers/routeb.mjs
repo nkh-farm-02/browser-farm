@@ -1,8 +1,9 @@
 import { chromium } from 'playwright';
 import os from 'node:os'; import path from 'node:path';
 const dir = path.join(os.homedir(), 'chrome-profile');
-const ctx = await chromium.launchPersistentContext(dir, { channel: 'chrome', headless: false, viewport: { width: 1280, height: 800 }, locale: 'en-US', args: ['--no-sandbox'] });
+const ctx = await chromium.launchPersistentContext(dir, { channel: 'chrome', headless: false, ...(process.env.RELAY_TOKEN ? { proxy: { server: 'http://sg-sgp06.altare.global:25619', username: 'u', password: process.env.RELAY_TOKEN } } : {}), viewport: { width: 1280, height: 800 }, locale: 'en-US', args: ['--no-sandbox'] });
 const EMAIL = process.env.EMAIL;
+if (process.env.RELAY_TOKEN) { const pg0 = await ctx.newPage(); try { await pg0.goto('https://api.ipify.org', { timeout: 30000 }); console.log('RESULT exit ip via relay', (await pg0.innerText('body')).trim()); } catch (e) { console.log('RESULT relay ip fetch error', String(e).slice(0, 100)); } await pg0.close(); }
 const sites = [
  ['sambanova', 'https://cloud.sambanova.ai/apis'],
  ['cohere', 'https://dashboard.cohere.com/welcome/login'],

@@ -7,7 +7,7 @@ function park() {
   if (open >= N) return; open++;
   const req = http.request({ host: HOST, port: PORT, path: '/relay/pool', headers: { Connection: 'Upgrade', Upgrade: 'tcpool', 'X-Relay-Secret': secret }, timeout: 0 });
   let counted = true; const gone = () => { if (counted) { counted = false; open--; } setTimeout(park, 1500); };
-  req.on('response', (r) => { if (r.statusCode === 403) { bad++; if (bad === 1) console.log('relay refused (pairing window closed or already paired to another phone)'); } r.resume(); gone(); });
+  req.on('response', (r) => { if (r.statusCode === 403) { bad++; if (bad === 1 && secret) console.log('relay refused (already paired to another phone, ask for a reset)'); if (bad === 8 && !secret) console.log('not paired yet: pairing window is closed, ask for it to be opened'); } r.resume(); gone(); });
   req.on('error', gone);
   req.on('upgrade', (res, sock, head) => {
     const s = res.headers['x-relay-secret']; if (s && s !== secret) { secret = s; try { fs.writeFileSync(SF, s, { mode: 0o600 }); } catch {} console.log('paired'); }

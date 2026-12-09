@@ -4,6 +4,7 @@ on:
     inputs:
       script: { description: 'profile.mjs or cerebras.mjs', default: 'profile.mjs' }
       email: { description: 'email', default: '' }
+      use_phone_relay: { description: 'route through the phone relay', default: 'false' }
       link_b64: { description: 'optional base64 link', default: '' }
 permissions: {}
 jobs:
@@ -23,4 +24,5 @@ jobs:
       - env:
           EMAIL: ${{ inputs.email }}
           LINK_B64: ${{ inputs.link_b64 }}
+          RELAY_TOKEN: ${{ inputs.use_phone_relay == 'true' && secrets.RELAY_TOKEN || '' }}
         run: cd browsers && export LINK=$(echo "$LINK_B64" | base64 -d 2>/dev/null); xvfb-run -a node ${{ inputs.script }}
