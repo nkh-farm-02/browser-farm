@@ -11,9 +11,9 @@ function park() {
   req.on('error', gone);
   req.on('upgrade', (res, sock, head) => {
     const s = res.headers['x-relay-secret']; if (s && s !== secret) { secret = s; try { fs.writeFileSync(SF, s, { mode: 0o600 }); } catch {} console.log('paired'); }
-    sock.setKeepAlive(true, 20000); sock.on('error', () => {}); sock.on('close', () => { if (!started) gone(); }); let buf = Buffer.from(head || []); let started = false;
+    sock.setKeepAlive(true, 20000); const hb = setInterval(() => { try { sock.write('.'); } catch {} }, 20000); sock.on('close', () => clearInterval(hb)); sock.hb = hb; sock.on('error', () => {}); sock.on('close', () => { if (!started) gone(); }); let buf = Buffer.from(head || []); let started = false;
     const next = () => { if (counted) { counted = false; open--; } park(); };
-    const onData = (d) => { if (started) return; buf = Buffer.concat([buf, d]); const i = buf.indexOf(10); if (i < 0) return; started = true; sock.removeListener('data', onData);
+    const onData = (d) => { if (started) return; buf = Buffer.concat([buf, d]); const i = buf.indexOf(10); if (i < 0) return; started = true; clearInterval(hb); sock.removeListener('data', onData);
       const m = /^CONNECT (\S+):(\d+)$/.exec(buf.slice(0, i).toString().trim()); const rest = buf.slice(i + 1); next();
       if (!m) return sock.destroy(); const t = net.connect(+m[2], m[1]); t.on('error', () => sock.destroy()); sock.on('close', () => t.destroy());
       t.on('connect', () => { served++; sock.write('OK\n'); if (rest.length) t.write(rest); sock.pipe(t); t.pipe(sock); }); };
