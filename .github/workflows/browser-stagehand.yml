@@ -1,0 +1,15 @@
+name: browser-stagehand
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  stagehand:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: cd browsers && npm i --silent @browserbasehq/stagehand playwright zod && npx playwright install --with-deps chromium
+      - env: { GROQ_API_KEY: '${{ secrets.GROQ_API_KEY }}' }
+        run: cd browsers && node sh.mjs

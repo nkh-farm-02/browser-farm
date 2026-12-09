@@ -1,0 +1,15 @@
+name: browser-use
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  browser_use:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -q browser-use langchain-openai && playwright install --with-deps chromium
+      - env: { GROQ_API_KEY: '${{ secrets.GROQ_API_KEY }}' }
+        run: python browsers/bu.py

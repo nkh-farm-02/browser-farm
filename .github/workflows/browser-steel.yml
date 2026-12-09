@@ -1,0 +1,17 @@
+name: browser-steel
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  steel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install -q playwright requests
+      - run: |
+          docker run -d --name steel -p 3000:3000 -p 9223:9223 ghcr.io/steel-dev/steel-browser
+          for i in $(seq 40); do curl -s localhost:3000/v1/health >/dev/null && break; sleep 3; done; docker logs steel 2>&1 | tail -3
+      - run: python browsers/steel.py
