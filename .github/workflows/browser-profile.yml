@@ -1,0 +1,19 @@
+name: browser-profile
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/chrome-profile
+          key: hub-chrome-profile-${{ github.run_id }}
+          restore-keys: hub-chrome-profile-
+      - run: cd browsers && npm i --silent playwright && npx playwright install --with-deps chrome && sudo apt-get install -y -qq xvfb >/dev/null
+      - run: cd browsers && xvfb-run -a node profile.mjs
