@@ -1,0 +1,23 @@
+name: browser-warp
+on: { workflow_dispatch: {} }
+permissions: {}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: cd browsers && npm i --silent playwright && npx playwright install --with-deps chrome && sudo apt-get install -y -qq xvfb >/dev/null
+      - name: WARP via wgcf (MIT) + wireproxy (ISC), userspace SOCKS, no root routing
+        run: |
+          curl -sfL -o wgcf https://github.com/ViRb3/wgcf/releases/download/v2.3.1/wgcf_2.3.1_linux_amd64 && chmod +x wgcf
+          curl -sfL https://github.com/windtf/wireproxy/releases/download/v1.1.3/wireproxy_linux_amd64.tar.gz | tar xz
+          ./wgcf register --accept-tos > /dev/null 2>&1 && ./wgcf generate > /dev/null 2>&1 && echo "wgcf profile: $(test -s wgcf-profile.conf && echo ok || echo missing)"
+          printf '\n[Socks5]\nBindAddress = 127.0.0.1:1080\n' >> wgcf-profile.conf
+          nohup ./wireproxy -c wgcf-profile.conf > wp.log 2>&1 &
+          sleep 6; echo "curl via warp: $(curl -s -m 20 --socks5-hostname 127.0.0.1:1080 https://www.cloudflare.com/cdn-cgi/trace | grep -E '^(warp|colo|loc)=' | tr '\n' ' ')"
+          echo "curl direct: $(curl -s -m 20 https://www.cloudflare.com/cdn-cgi/trace | grep -E '^(warp|colo|loc)=' | tr '\n' ' ')"
+      - name: probe through WARP
+        run: cd browsers && PROXY=socks5://127.0.0.1:1080 xvfb-run -a node probe.mjs
