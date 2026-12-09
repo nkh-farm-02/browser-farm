@@ -17,7 +17,7 @@ window.init=(S)=>{window.S=S;const st=document.getElementById('st');st.style.wid
  const cap=document.createElement('div');cap.id='cap';cap.style.fontSize=Math.round(S.h*0.045)+'px';d.appendChild(cap);st.appendChild(d);return{d,bg,els,cap,sc}});};
 window.draw=(si,t)=>{const S=window.S;window.sc.forEach((o,i)=>{o.d.style.opacity=i===si?1:0});const o=window.sc[si],sc=o.sc;const D=sc._dur;
  // slow ken-burns on image background
- o.bg.style.transform='scale('+(1+0.06*cl(t/D))+')';
+ o.bg.style.transform='translateX('+(2-4*cl(t/D))+'%) scale('+(1.04+0.14*cl(t/D))+')';
  for(const {e,it} of o.els){const f=it.from||0,to=it.to==null?D:it.to;const vis=t>=f&&t<=to;e.style.display=vis?'block':'none';if(!vis)continue;
   const p=cl((t-f)/Math.max(0.01,to-f));const m=it.move||{};const g=(k,def)=>m[k]?lerp(m[k][0],m[k][1],(ease[it.ease||'inout'])(p)):def;
   let x=g('x',it.x==null?50:it.x),y=g('y',it.y==null?50:it.y),sca=g('scale',1),rot=g('rot',0),op=1;
