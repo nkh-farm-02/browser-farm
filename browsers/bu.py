@@ -1,7 +1,7 @@
 import os, asyncio, time
 from browser_use import Agent, Browser, ChatOpenAI
 async def main():
-    llm=ChatOpenAI(model='llama-3.3-70b-versatile', base_url='https://api.groq.com/openai/v1', api_key=os.environ['GROQ_API_KEY'])
+    llm=ChatOpenAI(model='openai/gpt-oss-120b', base_url='https://api.groq.com/openai/v1', api_key=os.environ['GROQ_API_KEY'])
     br=Browser('chromium')
     t=time.time()
     ag=Agent(task='Open https://example.com and tell me the main heading text. Then finish.', llm=llm, browser=br)

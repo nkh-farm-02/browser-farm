@@ -1,6 +1,6 @@
 import { Stagehand } from '@browserbasehq/stagehand';
 const t = Date.now();
-const sh = new Stagehand({ env: 'LOCAL', model: { modelName: 'groq/llama-3.3-70b-versatile', apiKey: process.env.GROQ_API_KEY }, localBrowserLaunchOptions: { headless: true, args: ['--no-sandbox'] }, verbose: 1 });
+const sh = new Stagehand({ env: 'LOCAL', model: { modelName: 'groq/openai/gpt-oss-120b', apiKey: process.env.GROQ_API_KEY }, localBrowserLaunchOptions: { headless: true, args: ['--no-sandbox'] }, verbose: 1 });
 await sh.init();
 const page = sh.context?.pages?.()[0] ?? sh.page;
 await page.goto('https://example.com');
