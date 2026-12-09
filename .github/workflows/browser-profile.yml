@@ -1,6 +1,10 @@
 name: browser-profile
 on:
   workflow_dispatch:
+    inputs:
+      script: { description: 'profile.mjs or cerebras.mjs', default: 'profile.mjs' }
+      email: { description: 'email', default: '' }
+      link_b64: { description: 'optional base64 link', default: '' }
 permissions: {}
 jobs:
   go:
@@ -16,4 +20,7 @@ jobs:
           key: hub-chrome-profile-${{ github.run_id }}
           restore-keys: hub-chrome-profile-
       - run: cd browsers && npm i --silent playwright && npx playwright install --with-deps chrome && sudo apt-get install -y -qq xvfb >/dev/null
-      - run: cd browsers && xvfb-run -a node profile.mjs
+      - env:
+          EMAIL: ${{ inputs.email }}
+          LINK_B64: ${{ inputs.link_b64 }}
+        run: cd browsers && export LINK=$(echo "$LINK_B64" | base64 -d 2>/dev/null); xvfb-run -a node ${{ inputs.script }}
