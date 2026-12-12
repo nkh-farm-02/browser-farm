@@ -45,11 +45,18 @@ jobs:
       - name: remove the background
         if: inputs.action == 'removebg'
         run: |
-          # rembg's CLI imports filetype but does not declare it, so on a bare runner it dies with
-          # ModuleNotFoundError: No module named 'filetype' (found by running it, run 48912536740).
-          python3 -m pip install --quiet rembg onnxruntime filetype
+          python3 -m pip install --quiet rembg onnxruntime pillow
           f=$(ls in | head -1)
-          rembg i "in/$f" out/cutout.png
+          # The rembg CLI imports filetype and watchdog without declaring them and dies on a bare
+          # runner (runs 48912536740 and 48912756371); the library call below skips the CLI entirely.
+          python3 - "$f" <<'PY'
+          import sys
+          from rembg import remove
+          from PIL import Image
+          src = 'in/' + sys.argv[1]
+          remove(Image.open(src)).save('out/cutout.png')
+          print('wrote out/cutout.png')
+          PY
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
