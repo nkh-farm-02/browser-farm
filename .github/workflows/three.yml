@@ -22,6 +22,8 @@ jobs:
           xvfb-run -a openscad -o model.stl model.scad
           xvfb-run -a openscad -o model.png --imgsize=800,600 --colorscheme=Tomorrow model.scad || true
           xvfb-run -a openscad -o model.3mf model.scad || true
+          python3 -m pip install --quiet trimesh numpy
+          python3 -c "import trimesh; m=trimesh.load('model.stl'); m.export('model.glb'); print('wrote model.glb')"
           ls -la
       - uses: actions/upload-artifact@v4
         with:
