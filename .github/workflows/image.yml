@@ -45,7 +45,9 @@ jobs:
       - name: remove the background
         if: inputs.action == 'removebg'
         run: |
-          python3 -m pip install --quiet rembg onnxruntime
+          # rembg's CLI imports filetype but does not declare it, so on a bare runner it dies with
+          # ModuleNotFoundError: No module named 'filetype' (found by running it, run 48912536740).
+          python3 -m pip install --quiet rembg onnxruntime filetype
           f=$(ls in | head -1)
           rembg i "in/$f" out/cutout.png
           ls -la out
