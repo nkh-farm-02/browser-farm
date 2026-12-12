@@ -20,19 +20,28 @@ jobs:
           python3 -m pip install --quiet --upgrade pip
       - run: |
           mkdir -p in out
-          f=$(basename '${{ inputs.url }}' | tr -cd 'A-Za-z0-9._-')
-          curl -fsSL --max-time 120 "${{ inputs.url }}" -o "in/$f"
+          f=$(basename "$URL" | tr -cd 'A-Za-z0-9._-')
+          # A browser-ish user agent: Wikimedia and a few CDNs answer plain curl with 400.
+          curl -fsSL --retry 2 --max-time 120 -A "Mozilla/5.0 (X11; Linux x86_64) arow-farm/1.0" "$URL" -o "in/$f"
           ls -la in
+        env:
+          # Inputs go through the environment, never into the shell text: a quote in an input used to
+          # break out of the quoted string (the same bug that broke step.yml, fixed 12 Dec).
+          URL: ${{ inputs.url }}
       - name: resize or convert
         if: inputs.action != 'removebg'
         run: |
           f=$(ls in | head -1)
           if [ "${{ inputs.action }}" = "resize" ]; then
-            magick "in/$f" -resize '${{ inputs.width }}x${{ inputs.height }}>' out/resized.png
+            magick "in/$f" -resize "${WIDTH}x${HEIGHT}>" out/resized.png
           else
-            magick "in/$f" "out/converted.${{ inputs.format }}"
+            magick "in/$f" "out/converted.${FORMAT}"
           fi
           ls -la out
+        env:
+          WIDTH: ${{ inputs.width }}
+          HEIGHT: ${{ inputs.height }}
+          FORMAT: ${{ inputs.format }}
       - name: remove the background
         if: inputs.action == 'removebg'
         run: |
